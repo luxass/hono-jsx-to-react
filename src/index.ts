@@ -31,9 +31,7 @@ export function toReactNode<
     : TJSX extends HonoElement
       ? ReactElement
       : TJSX,
->(
-  jsx: TJSX,
-): TReturnType {
+>(jsx: TJSX): TReturnType {
   if (!jsx) return null as TReturnType;
   if (Array.isArray(jsx)) {
     return jsx.map((child) => toReactNode(child)) as TReturnType;
@@ -54,9 +52,7 @@ export function toReactNode<
 
   const { tag, props } = jsx;
 
-  const children = jsx.children?.map((child) =>
-    toReactNode(child as HonoElement),
-  );
+  const children = jsx.children?.map((child) => toReactNode(child as HonoElement));
 
   return createConvertedReactElement(tag, props, children) as TReturnType;
 }
@@ -64,7 +60,13 @@ export function toReactNode<
 type HonoAsyncChild = Child | HonoAsyncChild[] | PromiseLike<Child | HonoAsyncChild[]>;
 
 /** A converted element, primitive, or array of converted children. */
-export type ConvertedReactNode = ReactElement | string | number | boolean | null | ConvertedReactNode[];
+export type ConvertedReactNode =
+  | ReactElement
+  | string
+  | number
+  | boolean
+  | null
+  | ConvertedReactNode[];
 
 /** Converts Hono JSX and waits for async components anywhere in the tree. */
 export async function toReactNodeAsync(jsx: HonoAsyncChild): Promise<ConvertedReactNode> {

@@ -1,0 +1,33 @@
+ignoreScripts: true
+minimumReleaseAge: 7200
+trustPolicy: no-downgrade
+catalogMode: prefer
+catalogPrune: true
+strictDepBuilds: true
+blockExoticSubdeps: true
+
+# pnpm 12 does not read the release workflow's NPM_CONFIG_PROVENANCE variable.
+provenance: true
+
+overrides:
+  # The Node 22 types pin an older release that the trust policy rejects.
+  "@types/node>undici-types": 6.29.1
+
+catalogs:
+  dev:
+    oxfmt: 0.80.0
+    oxlint: 1.95.0
+    oxlint-tsgolint: 7.0.2009
+    publint: 0.3.15
+    tsdown: 0.23.4
+    typescript: 5.9.3
+
+  peer:
+    hono: ">=4"
+
+  test:
+    hono: 4.13.23
+    vitest: 4.1.12
+
+  types:
+    "@types/node": 22.19.0

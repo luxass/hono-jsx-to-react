@@ -1,28 +1,33 @@
 import { describe, expect, it } from "vitest";
+
 import { toReactNode, toReactNodeAsync } from "../src";
 
-async function AsyncLabel({ label }: { label: string }) {
-  return <strong>{label}</strong>;
+async function AsyncLabel({ label }: { label: string | Promise<string> }) {
+  return <strong>{await label}</strong>;
 }
 
 function SyncWrapper() {
   return <AsyncLabel label="Ready" />;
 }
 
-async function AsyncSection({ children }: { children: string }) {
-  return (
+function AsyncSection({ children }: { children: string }) {
+  return Promise.resolve(
     <>
       <h2>{children.toUpperCase()}</h2>
       <SyncWrapper />
-    </>
+    </>,
   );
+}
+
+function AsyncList() {
+  return Promise.resolve([<SyncWrapper />, "done"]);
 }
 
 describe("toReactNodeAsync", () => {
   it("converts an async component without changing the element shape", async () => {
-    await expect(toReactNodeAsync(<AsyncLabel label="Ready" />)).resolves.toEqual(
-      toReactNode(<strong>Ready</strong>),
-    );
+    await expect(
+      toReactNodeAsync(<AsyncLabel label={Promise.resolve("Ready")} />),
+    ).resolves.toEqual(toReactNode(<strong>Ready</strong>));
   });
 
   it("accepts a promise for the root JSX element", async () => {
@@ -55,18 +60,22 @@ describe("toReactNodeAsync", () => {
 
   it("keeps promised siblings in input order", async () => {
     const first = new Promise<string>((resolve) => {
-      queueMicrotask(() => resolve("first"));
+      queueMicrotask(() => {
+        resolve("first");
+      });
     });
     const second = Promise.resolve("second");
 
-    await expect(toReactNodeAsync([first, 0, second, false, undefined])).resolves.toEqual(["first", 0, "second", false, null]);
+    await expect(toReactNodeAsync([first, 0, second, false, undefined])).resolves.toEqual([
+      "first",
+      0,
+      "second",
+      false,
+      null,
+    ]);
   });
 
   it("converts a component that resolves to an array of elements and primitives", async () => {
-    async function AsyncList() {
-      return [<SyncWrapper />, "done"];
-    }
-
     await expect(toReactNodeAsync(<AsyncList />)).resolves.toEqual([
       toReactNode(<strong>Ready</strong>),
       "done",
@@ -75,14 +84,16 @@ describe("toReactNodeAsync", () => {
 
   it("rejects when a nested component fails", async () => {
     const error = new Error("Async component failed");
-    async function FailingComponent(): Promise<never> {
-      throw error;
+    function FailingComponent(): Promise<never> {
+      return Promise.reject(error);
     }
 
-    await expect(toReactNodeAsync(
-      <div>
-        <FailingComponent />
-      </div>,
-    )).rejects.toBe(error);
+    await expect(
+      toReactNodeAsync(
+        <div>
+          <FailingComponent />
+        </div>,
+      ),
+    ).rejects.toBe(error);
   });
 });

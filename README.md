@@ -44,6 +44,12 @@ const element = await toReactNodeAsync(
 );
 ```
 
+## Development
+
+Use Node.js 24 LTS and the pnpm version pinned in `package.json`. Run `pnpm install --frozen-lockfile` to install dependencies.
+
+Run `pnpm lint` to check the code and its formatting. Run `pnpm fmt` to fix formatting. Change dependency versions in the named catalogs in `pnpm-workspace.yaml`, then run `pnpm install` to update the lockfile.
+
 ## 📄 License
 
 Published under [MIT License](./LICENSE).

@@ -1,19 +1,11 @@
-/** @jsx jsx */
-/** @jsxImportSource hono/jsx */
-/** @jsxFrag */
-
 import type { JSX } from "hono/jsx/jsx-runtime";
 import { describe, expect, it } from "vitest";
+
 import { toReactNode } from "../src";
 
 function TestComponent() {
   return (
-    <div
-      id="foo"
-      className="bar"
-      baz={{ hello: "world" }}
-      qux={{ foo: { bar: "baz" } }}
-    >
+    <div id="foo" className="bar" baz={{ hello: "world" }} qux={{ foo: { bar: "baz" } }}>
       foo
     </div>
   );
@@ -212,8 +204,7 @@ it("handle array of elements", () => {
 });
 
 it("handle array of elements with primitives", () => {
-  expect(toReactNode([<div>foo</div>, "bar", <div>baz</div>]))
-    .toMatchInlineSnapshot(`
+  expect(toReactNode([<div>foo</div>, "bar", <div>baz</div>])).toMatchInlineSnapshot(`
     [
       {
         "key": null,
@@ -249,9 +240,8 @@ describe("props", () => {
   });
 
   it("multiple props", () => {
-    expect(
-      toReactNode(<div id="foo" className="bar" baz={{ hello: "world" }} />),
-    ).toMatchInlineSnapshot(`
+    expect(toReactNode(<div id="foo" className="bar" baz={{ hello: "world" }} />))
+      .toMatchInlineSnapshot(`
       {
         "key": null,
         "props": {
@@ -270,12 +260,7 @@ describe("props", () => {
   it("deeply nested props", () => {
     expect(
       toReactNode(
-        <div
-          id="foo"
-          className="bar"
-          baz={{ hello: "world" }}
-          qux={{ foo: { bar: "baz" } }}
-        />,
+        <div id="foo" className="bar" baz={{ hello: "world" }} qux={{ foo: { bar: "baz" } }} />,
       ),
     ).toMatchInlineSnapshot(`
       {
@@ -386,8 +371,7 @@ it("handle single component with children", () => {
 });
 
 it("handle multiple components", () => {
-  expect(toReactNode([<TestComponent />, <TestComponent />]))
-    .toMatchInlineSnapshot(`
+  expect(toReactNode([<TestComponent />, <TestComponent />])).toMatchInlineSnapshot(`
     [
       {
         "key": null,
