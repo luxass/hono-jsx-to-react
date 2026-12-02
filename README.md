@@ -26,6 +26,24 @@ console.log(toReactNode(element));
 // }
 ```
 
+### Async components
+
+If a Hono JSX tree contains a component that returns a promise, use `await toReactNodeAsync(tree)`. It waits for nested async components too. For synchronous trees, `toReactNode(tree)` still returns immediately.
+
+```tsx
+import { toReactNodeAsync } from "hono-jsx-to-react";
+
+async function Greeting() {
+  return <strong>Hello World!</strong>;
+}
+
+const element = await toReactNodeAsync(
+  <div>
+    <Greeting />
+  </div>,
+);
+```
+
 ## 📄 License
 
 Published under [MIT License](./LICENSE).

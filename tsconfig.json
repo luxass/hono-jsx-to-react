@@ -21,6 +21,6 @@
     "verbatimModuleSyntax": true,
     "skipLibCheck": true
   },
-  "include": ["**/*.ts"],
+  "include": ["**/*.ts", "test/**/*.tsx"],
   "exclude": ["node_modules", "dist"]
 }
