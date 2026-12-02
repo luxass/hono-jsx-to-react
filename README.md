@@ -52,7 +52,7 @@ Run `pnpm lint` to check the code. Run `pnpm fmt:check` to check formatting. Run
 
 ## Releases
 
-Before the first release, allow `main` in the `npm-registry` environment. Set up a `release-approval` environment that allows `main` and requires a reviewer. Make sure that the npm trusted publisher for `release.yml` can stage packages.
+Before the first release, allow `main` in the `npm-registry` environment. Set up a `release-approval` environment that allows `main` and requires a reviewer. Update the npm trusted publisher to use `release.yaml` instead of `release.yml`. Make sure that it can stage packages.
 
 Set an unpublished version in `package.json`. Merge the version change to `main`. Run the Release workflow from `main`. After you approve the staged version on npm, approve the `release-approval` job. The workflow then creates the tag and GitHub release. It does not publish to JSR.
 
