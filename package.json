@@ -2,28 +2,33 @@
   "name": "hono-jsx-to-react",
   "version": "0.2.1",
   "description": "A small library to convert Hono JSX to React JSX",
-  "type": "module",
-  "author": {
-    "name": "Lucas Nørgård",
-    "email": "lucasnrgaard@gmail.com",
-    "url": "https://luxass.dev"
-  },
-  "packageManager": "pnpm@10.34.5",
-  "license": "MIT",
-  "homepage": "https://github.com/luxass/hono-jsx-to-react",
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/luxass/hono-jsx-to-react.git"
-  },
-  "bugs": {
-    "url": "https://github.com/luxass/hono-jsx-to-react/issues"
-  },
   "keywords": [
     "hono",
     "jsx",
     "react"
   ],
+  "homepage": "https://github.com/luxass/hono-jsx-to-react",
+  "bugs": {
+    "url": "https://github.com/luxass/hono-jsx-to-react/issues"
+  },
+  "license": "MIT",
+  "author": {
+    "name": "Lucas Nørgård",
+    "email": "lucasnrgaard@gmail.com",
+    "url": "https://luxass.dev"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/luxass/hono-jsx-to-react.git"
+  },
+  "files": [
+    "dist"
+  ],
+  "type": "module",
   "sideEffects": false,
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.mjs",
+  "types": "./dist/index.d.cts",
   "exports": {
     ".": {
       "import": "./dist/index.mjs",
@@ -31,40 +36,33 @@
     },
     "./package.json": "./package.json"
   },
-  "main": "./dist/index.cjs",
-  "module": "./dist/index.mjs",
-  "types": "./dist/index.d.cts",
-  "files": [
-    "dist"
-  ],
-  "engines": {
-    "node": ">=20"
-  },
   "scripts": {
     "build": "tsdown",
     "dev": "tsdown --watch",
-    "lint": "eslint .",
+    "lint": "oxlint && oxfmt --check",
+    "lint:fix": "oxlint --fix",
+    "fmt": "oxfmt",
+    "fmt:check": "oxfmt --check",
     "test": "vitest --run",
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit"
   },
-  "peerDependencies": {
-    "hono": ">=4"
-  },
   "devDependencies": {
-    "@luxass/eslint-config": "6.0.3",
-    "@types/node": "22.19.0",
-    "eslint": "9.39.1",
-    "eslint-plugin-format": "1.0.2",
-    "hono": "4.13.23",
-    "publint": "0.3.15",
-    "tsdown": "0.16.1",
-    "typescript": "5.9.3",
-    "vitest": "4.1.12"
+    "@types/node": "catalog:types",
+    "hono": "catalog:test",
+    "oxfmt": "catalog:dev",
+    "oxlint": "catalog:dev",
+    "oxlint-tsgolint": "catalog:dev",
+    "publint": "catalog:dev",
+    "tsdown": "catalog:dev",
+    "typescript": "catalog:dev",
+    "vitest": "catalog:test"
   },
-  "pnpm": {
-    "overrides": {
-      "rolldown": "1.0.0-beta.47"
-    }
-  }
+  "peerDependencies": {
+    "hono": "catalog:peer"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "packageManager": "pnpm@12.24.0"
 }

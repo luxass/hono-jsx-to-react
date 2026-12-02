@@ -4,10 +4,16 @@
   "exports": {
     ".": "./src/index.ts"
   },
+  "imports": {
+    "hono/jsx": "npm:hono@4/jsx",
+    "hono/utils/html": "npm:hono@4/utils/html"
+  },
   "exclude": [
-    "tsup.config.ts",
-    "eslint.config.mjs",
+    "tsdown.config.ts",
+    "oxlint.config.ts",
+    "oxfmt.config.ts",
     "pnpm-lock.yaml",
+    "pnpm-workspace.yaml",
     ".github/**",
     "test/**",
     "tsconfig.json"
