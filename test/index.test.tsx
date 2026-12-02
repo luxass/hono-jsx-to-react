@@ -1,14 +1,17 @@
 import type { JSX } from "hono/jsx/jsx-runtime";
-import { describe, expect, it } from "vitest";
+import { expect, it } from "vitest";
 
 import { toReactNode } from "../src";
 
+const componentProps = {
+  id: "foo",
+  className: "bar",
+  baz: { hello: "world" },
+  qux: { foo: { bar: "baz" } },
+};
+
 function TestComponent() {
-  return (
-    <div id="foo" className="bar" baz={{ hello: "world" }} qux={{ foo: { bar: "baz" } }}>
-      foo
-    </div>
-  );
+  return <div {...componentProps}>foo</div>;
 }
 
 function TestComponentWithChildren({
@@ -19,458 +22,187 @@ function TestComponentWithChildren({
   isTest: boolean;
 }) {
   return (
-    <div
-      id="foo"
-      className="bar"
-      baz={{ hello: "world" }}
-      qux={{ foo: { bar: "baz" } }}
-      is-test={isTest}
-    >
+    <div {...componentProps} is-test={isTest}>
       {children}
     </div>
   );
 }
 
-describe("primitives", () => {
-  it.each([
-    ["string", "foo", "foo"],
-    ["number", 42, 42],
-    ["boolean", true, true],
-    ["null", null, null],
-    ["undefined", undefined, null],
-  ])("handle %s", (_, input, expected) => {
-    expect(toReactNode(input)).toBe(expected);
-  });
+function expectedElement(type: string, props: object) {
+  return { type, key: null, props };
+}
 
-  it("handle multiple primitives", () => {
-    expect(toReactNode(["foo", 42, true])).toMatchInlineSnapshot(`
-      [
-        "foo",
-        42,
-        true,
-      ]
-    `);
-  });
+it.each([
+  ["string", "foo", "foo"],
+  ["number", 42, 42],
+  ["boolean", true, true],
+  ["null", null, null],
+  ["undefined", undefined, null],
+  ["empty string", "", null],
+  ["zero", 0, null],
+  ["NaN", Number.NaN, null],
+  ["false", false, null],
+])("converts a %s", (_, input, expected) => {
+  expect(toReactNode(input)).toBe(expected);
 });
 
-it("handle empty elements", () => {
-  expect(toReactNode(<div />)).toMatchInlineSnapshot(`
-      {
-        "key": null,
-        "props": {
-          "children": [],
-        },
-        "type": "div",
-      }
-    `);
+it("converts an array of primitives", () => {
+  expect(toReactNode(["foo", 42, true])).toStrictEqual(["foo", 42, true]);
 });
 
-it("handle empty elements with props", () => {
-  expect(toReactNode(<div id="foo" />)).toMatchInlineSnapshot(`
-      {
-        "key": null,
-        "props": {
-          "children": [],
-          "id": "foo",
-        },
-        "type": "div",
-      }
-    `);
+it("rejects a promised child in synchronous conversion", () => {
+  expect(() => toReactNode([Promise.resolve("foo")])).toThrow(TypeError);
 });
 
-it("handle empty fragments", () => {
-  expect(toReactNode(<></>)).toMatchInlineSnapshot(`[]`);
+it("converts an empty element", () => {
+  expect(toReactNode(<div />)).toStrictEqual(expectedElement("div", { children: [] }));
 });
 
-it("handle fragments", () => {
+it("converts an empty fragment", () => {
+  expect(toReactNode(<></>)).toStrictEqual([]);
+});
+
+it("converts a fragment to an array of children", () => {
+  const fragment = (
+    <>
+      <div>foo</div>
+      <div>bar</div>
+    </>
+  );
+  expect(toReactNode(fragment)).toStrictEqual([
+    expectedElement("div", { children: "foo" }),
+    expectedElement("div", { children: "bar" }),
+  ]);
+});
+
+it("sets a single primitive child directly", () => {
+  expect(toReactNode(<div>foo</div>)).toStrictEqual(expectedElement("div", { children: "foo" }));
+});
+
+it("sets multiple primitive children as an array", () => {
+  const element = (
+    <div>
+      foo
+      {42}
+      bar
+    </div>
+  );
+  expect(toReactNode(element)).toStrictEqual(
+    expectedElement("div", { children: ["foo", 42, "bar"] }),
+  );
+});
+
+it("converts nested elements", () => {
+  const element = (
+    <div>
+      <span>foo</span>
+      <span>bar</span>
+    </div>
+  );
+  expect(toReactNode(element)).toStrictEqual(
+    expectedElement("div", {
+      children: [
+        expectedElement("span", { children: "foo" }),
+        expectedElement("span", { children: "bar" }),
+      ],
+    }),
+  );
+});
+
+it("converts an array of elements", () => {
+  expect(toReactNode([<div>foo</div>, <div>bar</div>])).toStrictEqual([
+    expectedElement("div", { children: "foo" }),
+    expectedElement("div", { children: "bar" }),
+  ]);
+});
+
+it("keeps primitives in an array of elements", () => {
+  expect(toReactNode([<div>foo</div>, "bar", <div>baz</div>])).toStrictEqual([
+    expectedElement("div", { children: "foo" }),
+    "bar",
+    expectedElement("div", { children: "baz" }),
+  ]);
+});
+
+it("preserves a single prop on an empty element", () => {
+  expect(toReactNode(<div id="foo" />)).toStrictEqual(
+    expectedElement("div", { id: "foo", children: [] }),
+  );
+});
+
+it("preserves multiple props on an empty element", () => {
+  expect(toReactNode(<div id="foo" className="bar" baz={{ hello: "world" }} />)).toStrictEqual(
+    expectedElement("div", { id: "foo", className: "bar", baz: { hello: "world" }, children: [] }),
+  );
+});
+
+it("preserves deeply nested props", () => {
+  expect(toReactNode(<div {...componentProps} />)).toStrictEqual(
+    expectedElement("div", { ...componentProps, children: [] }),
+  );
+});
+
+it("preserves both props and children", () => {
   expect(
     toReactNode(
-      <>
-        <div>foo</div>
-        <div>bar</div>
-      </>,
+      <div id="foo" className="bar" baz={{ hello: "world" }}>
+        hello
+      </div>,
     ),
-  ).toMatchInlineSnapshot(`
-    [
-      {
-        "key": null,
-        "props": {
-          "children": "foo",
-        },
-        "type": "div",
-      },
-      {
-        "key": null,
-        "props": {
-          "children": "bar",
-        },
-        "type": "div",
-      },
-    ]
-  `);
+  ).toStrictEqual(
+    expectedElement("div", {
+      id: "foo",
+      className: "bar",
+      baz: { hello: "world" },
+      children: "hello",
+    }),
+  );
 });
 
-describe("children", () => {
-  it("primitive children", () => {
-    expect(toReactNode(<div>foo</div>)).toMatchInlineSnapshot(`
-      {
-        "key": null,
-        "props": {
-          "children": "foo",
-        },
-        "type": "div",
-      }
-    `);
-  });
-
-  it("multiple primitive children", () => {
-    expect(
-      toReactNode(
-        <div>
-          foo
-          {42}
-          bar
-        </div>,
-      ),
-    ).toMatchInlineSnapshot(`
-      {
-        "key": null,
-        "props": {
-          "children": [
-            "foo",
-            42,
-            "bar",
-          ],
-        },
-        "type": "div",
-      }
-    `);
-  });
-
-  it("nested children", () => {
-    expect(
-      toReactNode(
-        <div>
-          <span>foo</span>
-          <span>bar</span>
-        </div>,
-      ),
-    ).toMatchInlineSnapshot(`
-      {
-        "key": null,
-        "props": {
-          "children": [
-            {
-              "key": null,
-              "props": {
-                "children": "foo",
-              },
-              "type": "span",
-            },
-            {
-              "key": null,
-              "props": {
-                "children": "bar",
-              },
-              "type": "span",
-            },
-          ],
-        },
-        "type": "div",
-      }
-    `);
-  });
+it("converts the element returned by a component", () => {
+  expect(toReactNode(<TestComponent />)).toStrictEqual(
+    expectedElement("div", { ...componentProps, children: "foo" }),
+  );
 });
 
-it("handle array of elements", () => {
-  expect(toReactNode([<div>foo</div>, <div>bar</div>])).toMatchInlineSnapshot(`
-    [
-      {
-        "key": null,
-        "props": {
-          "children": "foo",
-        },
-        "type": "div",
-      },
-      {
-        "key": null,
-        "props": {
-          "children": "bar",
-        },
-        "type": "div",
-      },
-    ]
-  `);
+it("converts a component with children", () => {
+  const component = (
+    <TestComponentWithChildren isTest={true}>
+      <h1>Hello!</h1>
+    </TestComponentWithChildren>
+  );
+  expect(toReactNode(component)).toStrictEqual(
+    expectedElement("div", {
+      ...componentProps,
+      "is-test": true,
+      children: expectedElement("h1", { children: "Hello!" }),
+    }),
+  );
 });
 
-it("handle array of elements with primitives", () => {
-  expect(toReactNode([<div>foo</div>, "bar", <div>baz</div>])).toMatchInlineSnapshot(`
-    [
-      {
-        "key": null,
-        "props": {
-          "children": "foo",
-        },
-        "type": "div",
-      },
-      "bar",
-      {
-        "key": null,
-        "props": {
-          "children": "baz",
-        },
-        "type": "div",
-      },
-    ]
-  `);
+it("converts an array of components", () => {
+  const expected = expectedElement("div", { ...componentProps, children: "foo" });
+  expect(toReactNode([<TestComponent />, <TestComponent />])).toStrictEqual([expected, expected]);
 });
 
-describe("props", () => {
-  it("single prop", () => {
-    expect(toReactNode(<div id="foo" />)).toMatchInlineSnapshot(`
-      {
-        "key": null,
-        "props": {
-          "children": [],
-          "id": "foo",
-        },
-        "type": "div",
-      }
-    `);
-  });
+it("converts an array of components with children", () => {
+  const first = (
+    <TestComponentWithChildren isTest={true}>
+      <h1>Hello!</h1>
+    </TestComponentWithChildren>
+  );
+  const second = (
+    <TestComponentWithChildren isTest={true}>
+      <h1>Hello again!</h1>
+    </TestComponentWithChildren>
+  );
+  const props = { ...componentProps, "is-test": true };
 
-  it("multiple props", () => {
-    expect(toReactNode(<div id="foo" className="bar" baz={{ hello: "world" }} />))
-      .toMatchInlineSnapshot(`
-      {
-        "key": null,
-        "props": {
-          "baz": {
-            "hello": "world",
-          },
-          "children": [],
-          "className": "bar",
-          "id": "foo",
-        },
-        "type": "div",
-      }
-    `);
-  });
-
-  it("deeply nested props", () => {
-    expect(
-      toReactNode(
-        <div id="foo" className="bar" baz={{ hello: "world" }} qux={{ foo: { bar: "baz" } }} />,
-      ),
-    ).toMatchInlineSnapshot(`
-      {
-        "key": null,
-        "props": {
-          "baz": {
-            "hello": "world",
-          },
-          "children": [],
-          "className": "bar",
-          "id": "foo",
-          "qux": {
-            "foo": {
-              "bar": "baz",
-            },
-          },
-        },
-        "type": "div",
-      }
-    `);
-  });
-
-  it("children and props", () => {
-    expect(
-      toReactNode(
-        <div
-          id="foo"
-          className="bar"
-          baz={{
-            hello: "world",
-          }}
-        >
-          hello
-        </div>,
-      ),
-    ).toMatchInlineSnapshot(`
-      {
-        "key": null,
-        "props": {
-          "baz": {
-            "hello": "world",
-          },
-          "children": "hello",
-          "className": "bar",
-          "id": "foo",
-        },
-        "type": "div",
-      }
-    `);
-  });
-});
-
-it("handle single component", () => {
-  expect(toReactNode(<TestComponent />)).toMatchInlineSnapshot(`
-    {
-      "key": null,
-      "props": {
-        "baz": {
-          "hello": "world",
-        },
-        "children": "foo",
-        "className": "bar",
-        "id": "foo",
-        "qux": {
-          "foo": {
-            "bar": "baz",
-          },
-        },
-      },
-      "type": "div",
-    }
-  `);
-});
-
-it("handle single component with children", () => {
-  expect(
-    toReactNode(
-      <TestComponentWithChildren isTest={true}>
-        <h1>Hello!</h1>
-      </TestComponentWithChildren>,
-    ),
-  ).toMatchInlineSnapshot(`
-    {
-      "key": null,
-      "props": {
-        "baz": {
-          "hello": "world",
-        },
-        "children": {
-          "key": null,
-          "props": {
-            "children": "Hello!",
-          },
-          "type": "h1",
-        },
-        "className": "bar",
-        "id": "foo",
-        "is-test": true,
-        "qux": {
-          "foo": {
-            "bar": "baz",
-          },
-        },
-      },
-      "type": "div",
-    }
-  `);
-});
-
-it("handle multiple components", () => {
-  expect(toReactNode([<TestComponent />, <TestComponent />])).toMatchInlineSnapshot(`
-    [
-      {
-        "key": null,
-        "props": {
-          "baz": {
-            "hello": "world",
-          },
-          "children": "foo",
-          "className": "bar",
-          "id": "foo",
-          "qux": {
-            "foo": {
-              "bar": "baz",
-            },
-          },
-        },
-        "type": "div",
-      },
-      {
-        "key": null,
-        "props": {
-          "baz": {
-            "hello": "world",
-          },
-          "children": "foo",
-          "className": "bar",
-          "id": "foo",
-          "qux": {
-            "foo": {
-              "bar": "baz",
-            },
-          },
-        },
-        "type": "div",
-      },
-    ]
-  `);
-});
-
-it("handle multiple components with children", () => {
-  expect(
-    toReactNode([
-      <TestComponentWithChildren isTest={true}>
-        <h1>Hello!</h1>
-      </TestComponentWithChildren>,
-      <TestComponentWithChildren isTest={true}>
-        <h1>Hello!</h1>
-      </TestComponentWithChildren>,
-    ]),
-  ).toMatchInlineSnapshot(`
-    [
-      {
-        "key": null,
-        "props": {
-          "baz": {
-            "hello": "world",
-          },
-          "children": {
-            "key": null,
-            "props": {
-              "children": "Hello!",
-            },
-            "type": "h1",
-          },
-          "className": "bar",
-          "id": "foo",
-          "is-test": true,
-          "qux": {
-            "foo": {
-              "bar": "baz",
-            },
-          },
-        },
-        "type": "div",
-      },
-      {
-        "key": null,
-        "props": {
-          "baz": {
-            "hello": "world",
-          },
-          "children": {
-            "key": null,
-            "props": {
-              "children": "Hello!",
-            },
-            "type": "h1",
-          },
-          "className": "bar",
-          "id": "foo",
-          "is-test": true,
-          "qux": {
-            "foo": {
-              "bar": "baz",
-            },
-          },
-        },
-        "type": "div",
-      },
-    ]
-  `);
+  expect(toReactNode([first, second])).toStrictEqual([
+    expectedElement("div", { ...props, children: expectedElement("h1", { children: "Hello!" }) }),
+    expectedElement("div", {
+      ...props,
+      children: expectedElement("h1", { children: "Hello again!" }),
+    }),
+  ]);
 });
