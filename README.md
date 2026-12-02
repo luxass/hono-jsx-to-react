@@ -48,7 +48,13 @@ const element = await toReactNodeAsync(
 
 Use Node.js 24 LTS and the pnpm version pinned in `package.json`. Run `pnpm install --frozen-lockfile` to install dependencies.
 
-Run `pnpm lint` to check the code and its formatting. Run `pnpm fmt` to fix formatting. Change dependency versions in the named catalogs in `pnpm-workspace.yaml`, then run `pnpm install` to update the lockfile.
+Run `pnpm lint` to check the code. Run `pnpm fmt:check` to check formatting. Run `pnpm fmt` to fix formatting. Change dependency versions in `pnpm-workspace.yaml`. Run `pnpm install` to update the lockfile.
+
+## Releases
+
+Before the first release, allow `main` in the `npm-registry` environment. Set up a `release-approval` environment that allows `main` and requires a reviewer. Make sure that the npm trusted publisher for `release.yml` can stage packages.
+
+Set an unpublished version in `package.json`. Merge the version change to `main`. Run the Release workflow from `main`. After you approve the staged version on npm, approve the `release-approval` job. The workflow then creates the tag and GitHub release. It does not publish to JSR.
 
 ## 📄 License
 

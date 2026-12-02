@@ -6,9 +6,6 @@ catalogPrune: true
 strictDepBuilds: true
 blockExoticSubdeps: true
 
-# pnpm 12 does not read the release workflow's NPM_CONFIG_PROVENANCE variable.
-provenance: true
-
 overrides:
   # The Node 22 types pin an older release that the trust policy rejects.
   "@types/node>undici-types": 6.29.1
