@@ -58,6 +58,42 @@ export function toReactNode<
     toReactNode(child as HonoElement),
   );
 
+  return createConvertedReactElement(tag, props, children) as TReturnType;
+}
+
+type HonoAsyncChild = Child | HonoAsyncChild[] | PromiseLike<Child | HonoAsyncChild[]>;
+
+/** A converted element, primitive, or array of converted children. */
+export type ConvertedReactNode = ReactElement | string | number | boolean | null | ConvertedReactNode[];
+
+/** Converts Hono JSX and waits for async components anywhere in the tree. */
+export async function toReactNodeAsync(jsx: HonoAsyncChild): Promise<ConvertedReactNode> {
+  const node = await jsx;
+
+  if (node == null) return null;
+  if (Array.isArray(node)) return Promise.all(node.map(toReactNodeAsync));
+  if (typeof node !== "object") return node;
+
+  const { tag, props, children } = node;
+  if (typeof tag === "function") {
+    const componentProps = { ...props };
+    if (children.length > 0) {
+      componentProps.children = children.length === 1 ? children[0] : children;
+    }
+    return toReactNodeAsync(tag(componentProps));
+  }
+
+  const convertedChildren = await Promise.all(children.map(toReactNodeAsync));
+  if (tag === "") return convertedChildren;
+
+  return createConvertedReactElement(tag, props, convertedChildren);
+}
+
+function createConvertedReactElement(
+  tag: string,
+  props: object,
+  children: unknown[],
+): ReactElement {
   return {
     type: tag,
     key: null,
@@ -65,5 +101,5 @@ export function toReactNode<
       ...props,
       children: children.length === 1 ? children[0] : children,
     },
-  } as TReturnType;
+  };
 }
