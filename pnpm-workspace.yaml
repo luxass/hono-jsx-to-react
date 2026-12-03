@@ -24,7 +24,7 @@ catalogs:
 
   test:
     hono: 4.13.23
-    vitest: 4.1.12
+    vitest: 5.1.2
 
   types:
     "@types/node": 22.20.7
