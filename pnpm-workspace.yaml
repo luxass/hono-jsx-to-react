@@ -23,7 +23,7 @@ catalogs:
     hono: ">=4"
 
   test:
-    hono: 4.13.23
+    hono: 4.13.26
     vitest: 4.1.12
 
   types:
